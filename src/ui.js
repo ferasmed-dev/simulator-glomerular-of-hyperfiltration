@@ -1,7 +1,7 @@
 // ui.js — DOM, animation loop, explanations and language switch.
 // All physiology lives in model.js; all text lives in i18n.js.
 import * as M from './model.js';
-import { LineChart, renderKdigoGrid } from './charts.js';
+import { renderKdigoGrid } from './charts.js';
 import { DICT, LANGS } from './i18n.js';
 
 const DT = 0.05; // years per Euler step (~18 days)
@@ -51,7 +51,7 @@ function applyStaticText() {
 const l10nTag = () => (lang === 'es' ? 'es' : 'en');
 
 // ---------------------------------------------------------------- state
-const ui = { speed: 2, horizon: 30, showCf: true };
+const ui = { speed: 1, horizon: 30, showCf: true };
 let params = { ...M.DEFAULTS };
 let state, cfState, hist, cfHist, playing = false, treatedEver = false;
 let activePreset = null, pendingEvents = [], prev = null, logEntries = [];
@@ -82,7 +82,6 @@ function syncControls() {
   for (const s of UI_SLIDERS) { $(s.id).value = ui[s.key]; $(s.out).textContent = s.fmt(ui[s.key]); }
   $('t-ieca').checked = params.ieca;
   $('t-sglt2').checked = params.isglt2;
-  $('t-cf').checked = ui.showCf;
   document.querySelectorAll('.btn.preset').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.key === activePreset)));
   $('preset-expect').innerHTML = activePreset ? `${T('expected')} ${T(`pe.${activePreset}`)}` : '';
 }
@@ -106,7 +105,6 @@ function setupControls() {
   }
   $('t-ieca').addEventListener('change', (e) => { pendingEvents = []; setTreatment('ieca', e.target.checked); });
   $('t-sglt2').addEventListener('change', (e) => { pendingEvents = []; setTreatment('isglt2', e.target.checked); });
-  $('t-cf').addEventListener('change', (e) => { ui.showCf = e.target.checked; render(true); });
   $('btn-play').addEventListener('click', () => setPlaying(!playing));
   $('btn-reset').addEventListener('click', () => { reset(); });
   $('btn-defaults').addEventListener('click', () => {
@@ -451,65 +449,18 @@ function renderStarling(s) {
 }
 
 // ---------------------------------------------------------------- charts
-let charts = null, setKdigo;
-const hoverAll = (t) => Object.values(charts).forEach((c) => c.setHover(t));
+let setKdigo;
 function setupCharts() {
-  const common = {
-    onHover: hoverAll,
-    labels: () => ({ years: T('unit.years'), year: T('unit.year'), noTx: T('hover.noTx') }),
-    fmtYear: (t) => nf(t, 1),
-  };
-  const gBands = [
-    { from: 90, to: 1e9, label: 'G1', cls: 'b-G1' }, { from: 60, to: 90, label: 'G2', cls: 'b-G2' },
-    { from: 45, to: 60, label: 'G3a', cls: 'b-G3a' }, { from: 30, to: 45, label: 'G3b', cls: 'b-G3b' },
-    { from: 15, to: 30, label: 'G4', cls: 'b-G4' }, { from: 0, to: 15, label: 'G5', cls: 'b-G5' },
-  ];
-  const defs = {
-    gfr: ['c-gfr', { title: T('c.gfr'), unit: 'mL/min', yMax: (m) => Math.max(140, Math.ceil(m / 20) * 20), bands: gBands, fmt: (v) => `${nf(v)} mL/min`, tickFmt: (v) => nf(v) }],
-    sngfr: ['c-sngfr', { title: T('c.sngfr'), unit: 'nL/min', yMax: (m) => Math.max(100, Math.ceil(m / 20) * 20), refs: [{ y: HEALTHY_SNGFR, label: () => T('ref.healthy', { v: nf(HEALTHY_SNGFR, 1) }) }], fmt: (v) => `${nf(v)} nL/min`, tickFmt: (v) => nf(v) }],
-    n: ['c-n', { title: T('c.n'), unit: () => T('u.millions'), yMax: 2.1, fmt: (v) => `${nf(v, 2)} M`, tickFmt: (v) => nf(v, 1) }],
-    pgc: ['c-pgc', { title: T('c.pgc'), unit: 'mmHg', yMin: 40, yMax: (m) => Math.max(75, Math.ceil(m / 5) * 5),
-      refs: [{ y: () => params.damageThreshold, label: () => T('ref.thr', { v: nf(params.damageThreshold, 1) }), cls: 'thr' }, { y: 55, label: () => T('ref.healthy', { v: '55' }) }], fmt: (v) => `${nf(v, 1)} mmHg`, tickFmt: (v) => nf(v) }],
-    acr: ['c-acr', { title: T('c.acr'), unit: 'mg/g', log: true, yMin: 5, yMax: (m) => (m > 900 ? 3000 : 1000),
-      bands: [{ from: 0, to: 30, label: 'A1', cls: 'b-A1' }, { from: 30, to: 300, label: 'A2', cls: 'b-A2' }, { from: 300, to: 1e9, label: 'A3', cls: 'b-A3' }],
-      fmt: (v) => `${nf(v)} mg/g`, tickFmt: (v) => nf(v) }],
-  };
-  charts = {};
-  for (const [k, [id, o]] of Object.entries(defs)) { $(id).replaceChildren(); charts[k] = new LineChart($(id), { ...common, ...o }); }
   setKdigo = renderKdigoGrid($('kdigo'), M.G_STAGES, M.A_CATS, { G: T('G.names'), A: T('A.names'), caption: T('kdigo.caption'), current: T('kdigo.current') });
 }
 
 function renderCharts() {
-  const cfOn = ui.showCf && treatedEver;
-  $('cf-legend').hidden = !cfOn;
-  const xMax = ui.horizon;
-  const mk = (h, f, cls) => h.map((s) => [s.t, f(s), cls?.(s)]);
-  const S = (h, f, colour) => ({ pts: mk(h, f, colour), cls: 's-main' });
-  const C = (h, f) => ({ pts: mk(h, f), cls: 's-cf', dashed: true });
-  const both = (f, colour) => (cfOn ? [C(cfHist, f), S(hist, f, colour)] : [S(hist, f, colour)]);
-  charts.gfr.update(both((s) => s.gfr, (s) => `st-${s.g}`), xMax);
-  charts.sngfr.update(both((s) => s.sngfr), xMax);
-  charts.n.update(both((s) => s.N / 1e6), xMax);
-  charts.pgc.update(both((s) => s.P_GC), xMax);
-  charts.acr.update(both((s) => s.acr), xMax);
   setKdigo(state.g, state.a);
 }
 
-function renderTable() {
-  const det = document.querySelector('.table-view');
-  if (!det.open) return;
-  const cfOn = treatedEver;
-  const rows = [];
-  for (let y = 0; y <= state.t + 1e-9; y += 1) { const r = hist.find((h) => h.t >= y - DT / 2); if (r) rows.push(r); }
-  if (rows[rows.length - 1] !== state) rows.push(state);
-  const cfAt = (t) => cfHist.find((c) => Math.abs(c.t - t) < DT / 2);
-  const th = T('th').filter((_, i) => i !== 2 || cfOn);
-  $('data-table').innerHTML = `<div class="table-wrap"><table><thead><tr>${th.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${
-    rows.map((s) => `<tr><td>${nf(s.t, 1)}</td><td>${nf(s.gfr)}</td>${cfOn ? `<td>${cfAt(s.t) ? nf(cfAt(s.t).gfr) : ''}</td>` : ''}<td>${nf(s.sngfr)}</td><td>${nf(s.N / 1e6, 2)}</td><td>${nf(s.P_GC, 1)}</td><td>${nf(s.acr)}</td><td>${s.g}${s.a}</td></tr>`).join('')}</tbody></table></div>`;
-}
 
 // ---------------------------------------------------------------- render loop
-let lastUi = 0, lastTable = 0;
+let lastUi = 0;
 function render(force = false) {
   $('clock').textContent = T('clock', { t: nf(state.t, 1), h: nf(ui.horizon) });
   drawGlomerulus(state);
@@ -518,7 +469,6 @@ function render(force = false) {
   if (force || now - lastUi > 120) {
     lastUi = now;
     renderCycle(state); renderTiles(state); renderCharts();
-    if (force || now - lastTable > 1000) { lastTable = now; renderTable(); }
   }
 }
 
@@ -532,7 +482,7 @@ function frame(ts) {
     if (state.t >= ui.horizon - 1e-9) { acc = 0; setPlaying(false); addLog(state.t, () => T('log.end')); }
     render();
   }
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches || playing) animateParticles(dtSec);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches || playing) animateParticles(dtSec * 0.5); // half speed so students can follow
   requestAnimationFrame(frame);
 }
 
@@ -541,7 +491,6 @@ setupControls();
 buildGlomerulus();
 setupCharts();
 applyStaticText();
-document.querySelector('.table-view').addEventListener('toggle', renderTable);
 syncControls();
 reset();
 requestAnimationFrame(frame);

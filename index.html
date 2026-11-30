@@ -67,7 +67,6 @@
       <legend data-i18n="treatment"></legend>
       <label class="switch"><input id="t-ieca" type="checkbox"><span><span data-i18n="t.ieca"></span> <small data-i18n="t.ieca.small"></small></span></label>
       <label class="switch"><input id="t-sglt2" type="checkbox"><span><span data-i18n="t.sglt2"></span> <small data-i18n="t.sglt2.small"></small></span></label>
-      <label class="switch subtle"><input id="t-cf" type="checkbox" checked><span data-i18n="t.cf"></span></label>
     </fieldset>
 
     <details class="advanced">
@@ -140,24 +139,13 @@
 
   <!-- ============ CHARTS ============ -->
   <section class="card charts" aria-labelledby="h-charts">
-    <h2 id="h-charts" data-i18n="charts"></h2>
-    <div class="chart-legend" id="cf-legend"><span><i></i><span data-i18n="legend.current"></span></span><span><i class="cf"></i><span data-i18n="legend.cf"></span></span></div>
+    <h2 id="h-charts" data-i18n="kdigo"></h2>
     <div class="chart-grid">
-      <div id="c-gfr"></div>
-      <div id="c-sngfr"></div>
-      <div id="c-n"></div>
-      <div id="c-pgc"></div>
-      <div id="c-acr"></div>
       <div class="kdigo-host">
-        <div class="chart-head"><span class="chart-title" data-i18n="kdigo"></span></div>
         <div id="kdigo"></div>
         <p class="hint" data-i18n="kdigo.hint"></p>
       </div>
     </div>
-    <details class="table-view">
-      <summary data-i18n="table"></summary>
-      <div id="data-table"></div>
-    </details>
   </section>
 
   <!-- ============ REFERENCE VALUES ============ -->
