@@ -273,9 +273,12 @@ function buildGlomerulus() {
   const svg = svgEl('svg', { viewBox: '0 -34 640 400', role: 'img' });
   G.svg = svg;
   $('glomerulus').appendChild(svg);
-  svgEl('circle', { cx: 320, cy: 165, r: 118, fill: 'var(--surface-2)', stroke: 'var(--capsule)', 'stroke-width': 3 }, svg);
+  svgEl('circle', { cx: 320, cy: 165, r: 118, fill: 'light-dark(#FDF1E2, #33261F)', stroke: '#E0A48C', 'stroke-width': 9 }, svg);
+  svgEl('circle', { cx: 320, cy: 165, r: 122, fill: 'none', stroke: '#A8604E', 'stroke-width': 1.6 }, svg);
+  // flat nuclei of the parietal epithelium
+  for (let i = 0; i < 26; i++) { const a = (i / 26) * 2 * Math.PI; svgEl('ellipse', { cx: 320 + 118 * Math.cos(a), cy: 165 + 118 * Math.sin(a), rx: 2.2, ry: 5.5, fill: '#5B3A8E', transform: `rotate(${(a * 180) / Math.PI} ${320 + 118 * Math.cos(a)} ${165 + 118 * Math.sin(a)})` }, svg); }
   svgEl('path', { d: TUBULE, fill: 'none', stroke: 'var(--capsule)', 'stroke-width': 30, 'stroke-linecap': 'butt' }, svg);
-  svgEl('path', { d: 'M350,240 ' + TUBULE.replace('M372,268', 'L372,268'), fill: 'none', stroke: 'var(--surface-2)', 'stroke-width': 24 }, svg);
+  svgEl('path', { d: 'M350,240 ' + TUBULE.replace('M372,268', 'L372,268'), fill: 'none', stroke: 'light-dark(#FBEFC4, #4A3F20)', 'stroke-width': 22 }, svg);
   G.glow = svgEl('path', { d: TUFT, fill: 'none', stroke: 'var(--g4)', 'stroke-width': 26, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: 0 }, svg);
   G.affWall = svgEl('path', { d: AFF, fill: 'none', stroke: 'var(--wall)', 'stroke-linecap': 'butt' }, svg);
   G.effWall = svgEl('path', { d: EFF, fill: 'none', stroke: 'var(--wall)', 'stroke-linecap': 'butt' }, svg);
@@ -283,6 +286,10 @@ function buildGlomerulus() {
   G.affLumen = svgEl('path', { d: AFF, fill: 'none', stroke: 'var(--blood-2)', 'stroke-linecap': 'butt' }, svg);
   G.effLumen = svgEl('path', { d: EFF, fill: 'none', stroke: 'var(--blood-2)', 'stroke-linecap': 'butt' }, svg);
   G.tuftLumen = svgEl('path', { d: TUFT, fill: 'none', stroke: 'var(--blood-2)', 'stroke-width': 8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, svg);
+  // light on the tubes, and podocyte nuclei around the capillaries
+  svgEl('path', { d: TUFT, class: 'shine', 'stroke-width': 2.4, transform: 'translate(-1.4,-2)' }, svg);
+  svgEl('path', { d: AFF + EFF, class: 'shine', 'stroke-width': 2.4, transform: 'translate(0,-3)' }, svg);
+  for (const [x, y] of [[236, 128], [262, 78], [300, 108], [342, 66], [386, 104], [408, 156], [398, 232], [348, 248], [300, 254], [248, 246], [238, 200], [330, 170], [296, 160]]) svgEl('circle', { cx: x, cy: y, r: 5, fill: '#5B3A8E', opacity: 0.85 }, svg);
   G.recAff = svgEl('g', {}, svg);
   G.recEff = svgEl('g', {}, svg);
   G.blood = svgEl('g', {}, svg);

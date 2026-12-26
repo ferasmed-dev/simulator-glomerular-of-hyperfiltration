@@ -188,6 +188,14 @@ git push -u origin main
 - Cherney DZI et al. Renal hemodynamic effect of SGLT2 inhibition in patients with type 1 diabetes. *Circulation* 2014;129:587–597.
 - Bertram JF et al. Human nephron number: implications for health and disease. *Pediatr Nephrol* 2011;26:1529–1533.
 
+## References and drawings
+
+Circled numbers in the page open the source of a fact.
+
+- Tonneijck L et al. Glomerular Hyperfiltration in Diabetes: Mechanisms, Clinical Significance, and Treatment. *J Am Soc Nephrol*, 2017. https://pmc.ncbi.nlm.nih.gov/articles/PMC5373460/
+
+Drawings are original vector work; no figure was copied or traced. The model and its values did not change with the redesign.
+
 ## Licence
 
 MIT — see [LICENSE](LICENSE).
